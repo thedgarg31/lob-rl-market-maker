@@ -1,0 +1,34 @@
+name: Experiments
+
+# Full run: market stats, supervised models, tuned baselines, SAC training and
+# evaluation on held-out sessions. Results are uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      timesteps:
+        description: SAC training timesteps
+        default: "150000"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install package
+        run: pip install ".[ml]"
+      - name: Runner info
+        run: lscpu | grep -E 'Model name|^CPU\(s\)' ; python --version
+      - name: Run experiments
+        run: python -m lobrl.experiments --out results --timesteps ${{ inputs.timesteps }}
+      - name: Job summary
+        run: cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results/
